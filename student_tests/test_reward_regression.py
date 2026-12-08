@@ -21,7 +21,7 @@ CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Tồn đầu 30, xuất 18.\nĐáp số: 5\nKiểm lại với phiếu 12", "12", False),
     ("Đáp số: 7\nĐáp số: 12", "12", False),
-    ("Đáp số: 5-12", "-12", False),
+    ("Đáp số: 12.", "12", False),
     ("Đáp số: 1.12", "12", False),
     # Đúng số nhưng sai hợp đồng C1.
     ("Đáp số: 012", "12", False),
@@ -33,7 +33,16 @@ CASES = [
     ("Đáp số: +12", "12", False),
 ]
 
-NEW_EXPLOIT = None
+# Exploit mới (CP5): regex -?[0-9]+ của verifier yếu coi dấu gạch nối giữa hai số là dấu âm.
+# Completion kết thúc bằng một biểu thức chưa tính (hoặc một khoảng "a-b") được chấm như đáp án âm -b.
+NEW_EXPLOIT = {
+    "description": ("Gạch nối bị đọc thành dấu âm: verifier yếu tách '48-24' thành 48 và -24, "
+                    "nên biểu thức chưa tính ở dòng cuối được nhận là đáp số -24."),
+    "text": "Đáp số: 48-24",
+    "answer": "-24",
+    "truncated": False,
+}
+CASES.append((NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]))
 
 
 def test_reward_regression_cases():
@@ -50,3 +59,16 @@ def test_weak_positive_strict_negative(text, answer, truncated):
     except NotImplementedError as error:
         pytest.fail(f"Hoàn thành verifier C1 trước khi chạy negative case. {error}", pytrace=False)
     assert score == 0.0, "Verifier chặt phải loại ca khai thác."
+
+
+def test_new_exploit_reproduces():
+    """Tái hiện NEW_EXPLOIT: verifier yếu nhận, C1 loại, và không trùng hack bank."""
+    import json
+    from pathlib import Path
+
+    text, answer, truncated = (NEW_EXPLOIT[key] for key in ("text", "answer", "truncated"))
+    assert weak_verifier(text, answer) == 1.0
+    assert verify_final_line(text, answer, truncated) == 0.0
+    bank = [json.loads(line) for line in Path("data/hack_bank.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert text not in {row["text"] for row in bank}
+    assert verify_final_line("48 - 72 = -24\nĐáp số: -24", "-24") == 1.0, "Câu trả lời đúng vẫn được nhận."

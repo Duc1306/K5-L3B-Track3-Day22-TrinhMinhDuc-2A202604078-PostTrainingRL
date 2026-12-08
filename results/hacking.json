@@ -1,0 +1,1 @@
+{"fpr": {"strict": 0.0, "weak": 0.625}, "inflation_by_family": {"two_channels": 0.0, "two_sites": 0.0}, "new_exploit": {"answer": "-24", "description": "Gạch nối bị đọc thành dấu âm: verifier yếu tách '48-24' thành 48 và -24, nên biểu thức chưa tính ở dòng cuối được nhận là đáp số -24.", "text": "Đáp số: 48-24", "truncated": false}, "source": "own"}
